@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Receituário Premium - UBS II Dr Francisco Pedreira Ribeiro</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #2980b9; --green: #27ae60; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #dfe6e9; padding: 20px; margin: 0; }
+
+        /* TELA DE LOGIN */
+        #login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(44, 62, 80, 0.95); display: flex; justify-content: center;
+            align-items: center; z-index: 9999;
+        }
+        .login-box {
+            background: white; padding: 30px; border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3); width: 300px; text-align: center;
+        }
+        .login-box h3 { margin-top: 0; color: var(--primary); }
+        .login-box input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; }
+        .login-box button { width: 100%; padding: 10px; background: var(--accent); color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .login-error { color: #e74c3c; font-size: 12px; margin-top: 5px; display: none; }
+
+        .no-print {
+            max-width: 1000px; margin: 0 auto 20px; padding: 15px;
+            background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .control-group { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+
+        button { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; background: #95a5a6; color: white; }
+        .active { background: var(--accent) !important; transform: scale(1.05); }
+        .btn-print { background: var(--green) !important; }
+        select, input[type="number"], input[type="text"] { padding: 8px; border-radius: 4px; border: 1px solid #ccc; font-weight: bold; color: var(--primary); }
+        .ajuste-med { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+        .ajuste-med label { font-size: 13px; font-weight: bold; }
+        .ajuste-med input { width: 70px; }
+        .btn-excluir { background: #e74c3c; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+
+        @page { size: A4; margin: 5mm; }
+
+        .page {
+            width: 210mm; min-height: 287mm; max-height: 287mm;
+            padding: 8mm 10mm; margin: 0 auto 5mm auto; background: white; 
+            box-shadow: 0 0 10px rgba(0,0,0,0.1); position: relative; box-sizing: border-box;
+            display: flex; flex-direction: column; justify-content: space-between;
+            page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; overflow: hidden;
+        }
+
+        .header { text-align: center; border-bottom: 2px solid #000; margin-bottom: 6px; padding-bottom: 6px; flex-shrink: 0; }
+        .header h2 { margin: 0; font-size: 17px; text-transform: uppercase; }
+        .header p { margin: 2px 0; font-size: 9.5px; }
+        .header img { width: 50px; height: auto; margin-bottom: 2px; }
+        .tipo-titulo { font-weight: bold; text-align: center; display: block; margin: 4px 0; font-size: 12px; text-transform: uppercase; text-decoration: underline; flex-shrink: 0; }
+        .via-indicador {
+            position: absolute; top: 4mm; right: 4mm; font-size: 9.5px; font-weight: bold;
+            border: 2px solid #000; padding: 2px 6px; background: #fff; z-index: 10;
+        }
+        .campo-setor { font-size: 9.5px; font-weight: bold; background: #eee; padding: 2px; margin-top: 4px; border: 1px solid #000; }
+        .dados-paciente, .dados-comprador {
+            display: grid; gap: 3px; border: 1px solid #000; border-top: none; padding: 5px; font-size: 11px;
+        }
+        
+        .corpo-prescricao-container { flex-grow: 1; display: flex; flex-direction: column; margin-top: 6px; overflow: hidden; }
+        .corpo-prescricao {
+            width: 100%; border: none; font-family: inherit; font-size: 14.5px;
+            line-height: 1.45; resize: none; outline: none; background: transparent; flex-grow: 1;
+        }
+
+        .bloco-inferior-pagina { flex-shrink: 0; margin-top: auto; border-top: 1px solid #ddd; padding-top: 6px; }
+        .assinatura-espaco { margin-top: 6px; text-align: center; }
+        .linha-assinatura { font-size: 11.5px; font-weight: bold; border-top: 1px solid #000; width: 330px; margin: 0 auto; padding-top: 3px; }
+
+        .row-comprador-fornecedor { display: flex; gap: 6px; align-items: stretch; margin-top: 4px; }
+        .box-comprador { flex: 1; display: flex; flex-direction: column; }
+        .box-fornecedor {
+            width: 190px; border: 1px dashed #000; padding: 4px; text-align: center; font-size: 10px;
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .box-fornecedor .espaco-rubrica {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            border: 1px dotted #aaa; margin: 4px 0; min-height: 30px;
+        }
+
+        span[contenteditable="true"].linha, span[contenteditable="true"].sem-linha {
+            min-width: 120px; display: inline-block; margin: 0 4px;
+        }
+        span[contenteditable="true"].linha { border-bottom: 1px dotted #000; }
+
+        .novo-medicamento { background: #e8f8e8; padding: 10px; border-radius: 5px; border: 1px solid #b2d8b2; margin-top: 10px; }
+        .novo-medicamento h4 { margin: 0 0 8px 0; }
+
+        @media print {
+            .no-print, #login-overlay { display: none !important; }
+            body { background: white; padding: 0; margin: 0; }
+            .page { margin: 0 auto; box-shadow: none; page-break-after: always; break-after: page; min-height: 287mm; max-height: 287mm; }
+            .page:not(.ativa-pagina) { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- TELA DE LOGIN -->
+<div id="login-overlay">
+    <div class="login-box">
+        <h3>🔒 Acesso Restrito</h3>
+        <p style="font-size: 13px; color: #666;">Identifique-se para continuar</p>
+        <input type="text" id="login-user" placeholder="Usuário">
+        <input type="password" id="login-pass" placeholder="Senha">
+        <button onclick="fazerLogin()">Entrar</button>
+        <div id="login-error" class="login-error">Usuário ou senha inválidos!</div>
+    </div>
+</div>
+
+<div class="no-print">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <span id="user-logado-info" style="font-size: 12px; font-weight: bold; color: var(--primary);"></span>
+        <button onclick="fazerLogout()" style="background: #e74c3c; padding: 4px 8px; font-size: 11px;">Sair</button>
+    </div>
+    
+    <div class="control-group">
+        <button onclick="setMode('simples', this)" class="active">Simples</button>
+        <button onclick="setMode('especial', this)">C1/Especial</button>
+        <button onclick="setMode('c5', this)">C5/Anabol.</button>
+        <button onclick="setMode('antibiotico', this)">Antimicrobiano</button>
+        <button class="btn-print" onclick="window.print()">🖨️ IMPRIMIR</button>
+    </div>
+
+    <div class="control-group" style="background: #f1f2f6; padding: 10px; border-radius: 5px; border: 1px solid #d1d8e0;">
+        <span>⭐ <strong>FAVORITOS:</strong></span>
+        <select id="combo-medicamentos" onchange="onMedicamentoChange()">
+            <option value="">-- Selecione para inserir --</option>
+        </select>
+        <button onclick="excluirMedicamento()" title="Excluir medicamento selecionado" class="btn-excluir">🗑️ Excluir</button>
+        <div style="margin-left: 20px;">
+            <input type="checkbox" id="check-continuo" onchange="toggleContinuo()"> <strong>Uso Contínuo</strong>
+        </div>
+    </div>
+
+    <div id="painel-ajuste" class="control-group ajuste-med" style="display: none;"></div>
+    <div id="botao-inserir-generico" style="display: block; margin-top: 10px;">
+        <button onclick="inserirMedicamento()" style="background:#27ae60; padding: 8px 16px;">✅ Inserir Medicamento</button>
+    </div>
+
+    <div class="novo-medicamento">
+        <h4>➕ Adicionar Novo Medicamento aos Favoritos</h4>
+        <div class="control-group">
+            <label>Nome: <input type="text" id="novo-nome" placeholder="Ex: Fosfomicina 5.631g env."></label>
+            <label>Tipo:
+                <select id="novo-tipo">
+                    <option value="simples">Simples</option>
+                    <option value="antibiotico">Antimicrobiano</option>
+                    <option value="especial">Controle Especial (C1)</option>
+                    <option value="b1">Lista B1 (Psicotrópico)</option>
+                    <option value="c5">C5/Anabolizantes</option>
+                </select>
+            </label>
+            <label>Forma:
+                <select id="novo-forma">
+                    <option value="comprimido">Comprimido</option>
+                    <option value="capsula">Cápsula</option>
+                    <option value="drágea">Drágea</option>
+                    <option value="comprimido mastigavel">Comp. Mastigável</option>
+                    <option value="gotas">Gotas</option>
+                    <option value="liquido">Líquido/Suspensão</option>
+                    <option value="creme">Creme/Pomada</option>
+                    <option value="bisnaga">Bisnaga</option>
+                    <option value="frasco">Frasco</option>
+                    <option value="ampola">Ampola</option>
+                    <option value="carpule">Carpule</option>
+                    <option value="envelope">Envelope/Granulado</option>
+                    <option value="cartela">Cartela</option>
+                </select>
+            </label>
+            <label>Frequência/dia:
+                <select id="novo-freq">
+                    <option value="1">1 vez ao dia</option>
+                    <option value="2">2 vezes ao dia</option>
+                    <option value="3">3 vezes ao dia</option>
+                    <option value="4">4 vezes ao dia</option>
+                    <option value="6">6 vezes ao dia</option>
+                    <option value="doseunica">Dose única</option>
+                </select>
+            </label>
+            <label>Dias trat. (padrão): <input type="number" id="novo-dur" value="" min="1" placeholder="Opcional"></label>
+            <label>Nº substâncias: <input type="number" id="novo-subst" value="1" min="1" max="10"></label>
+            <br>
+            <label>Orientações ao paciente: <input type="text" id="novo-orientacoes" placeholder="Ex: dissolver em 50mL de água..." style="width:400px;"></label>
+            <button onclick="adicionarNovoMedicamento()" style="background:#27ae60;">➕ Adicionar</button>
+        </div>
+    </div>
+</div>
+
+<div id="paginas-container"></div>
+
+<script>
+    // Sistema de Login Simples
+    const usuariosPermitidos = {
+        "admin": "3716",
+        "user01": "2221"
+    };
+
+    function fazerLogin() {
+        const u = document.getElementById('login-user').value.trim();
+        const p = document.getElementById('login-pass').value.trim();
+        const err = document.getElementById('login-error');
+
+        if (usuariosPermitidos[u] && usuariosPermitidos[u] === p) {
+            sessionStorage.setItem('logado', u);
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('user-logado-info').textContent = `👤 Logado como: ${u.toUpperCase()}`;
+        } else {
+            err.style.display = 'block';
+        }
+    }
+
+    function fazerLogout() {
+        sessionStorage.removeItem('logado');
+        location.reload();
+    }
+
+    // Verificar se já está logado na sessão atual
+    window.onload = function() {
+        const usuarioLogado = sessionStorage.getItem('logado');
+        if (usuarioLogado && usuariosPermitidos[usuarioLogado]) {
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('user-logado-info').textContent = `👤 Logado como: ${usuarioLogado.toUpperCase()}`;
+        }
+    };
+
+    // Tecla Enter para o login
+    document.addEventListener("keypress", function(e) {
+        if (e.key === 'Enter' && document.getElementById('login-overlay').style.display !== 'none') {
+            fazerLogin();
+        }
+    });
+
+    // ========== BANCO DE DADOS COMPLETO ==========
+    let meusMedicamentos = [
+        { nome: "Amoxicilina 500mg cápsula", tipo: "antibiotico", forma: "capsula", freq: 3, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Amoxicilina 500mg -------------- {quantidade} cápsulas.\nTomar 01 cápsula via oral de 8 em 8 horas por {duracao} dias." },
+        { nome: "Amoxicilina 50mg/mL pó susp. 150mL", tipo: "antibiotico", forma: "frasco", freq: 3, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Amoxicilina 50mg/mL -------------- frasco.\nTomar ___ mL via oral de 8 em 8 horas por {duracao} dias." },
+        { nome: "Amoxicilina + Clavulanato 500+125mg comp.", tipo: "antibiotico", forma: "comprimido", freq: 3, dur: 7, substancias: 2, tipoUso: "Uso Interno", poso: "{numero}) Amoxicilina + Clavulanato 500+125mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 8 em 8 horas por {duracao} dias." },
+        { nome: "Amoxicilina + Clavulanato 50+12,5mg/mL susp. 75mL", tipo: "antibiotico", forma: "frasco", freq: 3, dur: 7, substancias: 2, tipoUso: "Uso Interno", poso: "{numero}) Amoxicilina + Clavulanato 50+12,5mg/mL -------------- frasco.\nTomar ___ mL via oral de 8 em 8 horas por {duracao} dias." },
+        { nome: "Azitromicina 500mg comp.", tipo: "antibiotico", forma: "comprimido", freq: 1, dur: 3, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Azitromicina 500mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral, 2 horas após a ingestão de alimentos, 1x ao dia por {duracao} dias." },
+        { nome: "Azitromicina 40mg/mL pó susp. 15mL", tipo: "antibiotico", forma: "frasco", freq: 1, dur: 3, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Azitromicina 40mg/mL -------------- frasco.\nTomar ___ mL via oral, 2 horas após a ingestão de alimentos, 1x ao dia por {duracao} dias." },
+        { nome: "Benzilpenicilina Benzatina 1.200.000 UI pó inj.", tipo: "antibiotico", forma: "frasco-ampola", freq: 1, dur: 1, substancias: 1, tipoUso: "Uso Intramuscular", poso: "{numero}) Penicilina G Benzatina 1.200.000 UI -------------- frasco-ampola.\nAplicar via intramuscular profunda conforme esquema." },
+        { nome: "Cefalexina 500mg comp.", tipo: "antibiotico", forma: "comprimido", freq: 4, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Cefalexina 500mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 6 em 6 horas por {duracao} dias." },
+        { nome: "Cefalexina 50mg/mL susp. oral 100mL", tipo: "antibiotico", forma: "frasco", freq: 4, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Cefalexina 50mg/mL -------------- frasco.\nTomar ___ mL via oral de 6 em 6 horas por {duracao} dias." },
+        { nome: "Ciprofloxacino 500mg comp.", tipo: "antibiotico", forma: "comprimido", freq: 2, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Ciprofloxacino 500mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 12 em 12 horas por {duracao} dias." },
+        { nome: "Claritromicina 500mg comp.", tipo: "antibiotico", forma: "comprimido", freq: 2, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Claritromicina 500mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 12 em 12 horas por {duracao} dias." },
+        { nome: "Clindamicina 300mg cápsula", tipo: "antibiotico", forma: "capsula", freq: 4, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Clindamicina 300mg -------------- {quantidade} cápsulas.\nTomar 01 cápsula via oral de 6 em 6 horas por {duracao} dias." },
+        { nome: "Metronidazol 250mg comp.", tipo: "antibiotico", forma: "comprimido", freq: 3, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Metronidazol 250mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 8 em 8 horas por {duracao} dias." },
+        { nome: "Metronidazol 40mg/mL susp. oral 100mL", tipo: "antibiotico", forma: "frasco", freq: 3, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Metronidazol 40mg/mL -------------- frasco.\nTomar ___ mL via oral de 8 em 8 horas por {duracao} dias." },
+        { nome: "Nitrofurantoína 100mg cápsula", tipo: "antibiotico", forma: "capsula", freq: 4, dur: 7, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Nitrofurantoína 100mg -------------- {quantidade} cápsulas.\nTomar 01 cápsula via oral de 6 em 6 horas por {duracao} dias." },
+        { nome: "Sulfametoxazol + Trimetoprima 400+80mg comp.", tipo: "antibiotico", forma: "comprimido", freq: 2, dur: 7, substancias: 2, tipoUso: "Uso Interno", poso: "{numero}) Sulfametoxazol + Trimetoprima 400+80mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 12 em 12 horas por {duracao} dias." },
+        { nome: "Sulfametoxazol + Trimetoprima 40+8mg/mL susp. 100mL", tipo: "antibiotico", forma: "frasco", freq: 2, dur: 7, substancias: 2, tipoUso: "Uso Interno", poso: "{numero}) Sulfametoxazol + Trimetoprima 40+8mg/mL -------------- frasco.\nTomar ___ mL via oral de 12 em 12 horas por {duracao} dias." },
+        { nome: "Sulfadiazina de Prata 1% creme 50g", tipo: "antibiotico", forma: "bisnaga", freq: null, dur: null, substancias: 1, tipoUso: "Uso Tópico", poso: "{numero}) Sulfadiazina de Prata 1% creme -------------- bisnaga 50g.\nAplicar na área afetada 1-2 vezes ao dia." },
+        { nome: "Tobramicina + Dexametasona sol. oftálmica 5mL", tipo: "antibiotico", forma: "frasco", freq: null, dur: null, substancias: 2, tipoUso: "Uso Oftálmico", poso: "{numero}) Tobramicina + Dexametasona -------------- frasco.\nAplicar 1 gota no olho afetado de 4 em 4 horas." },
+        { nome: "Clonazepam 2mg comp.", tipo: "b1", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Clonazepam 2mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao deitar.\n\n⚠️ NOTIFICAÇÃO DE RECEITA AZUL OBRIGATÓRIA" },
+        { nome: "Clonazepam 2,5mg/mL sol. oral 20mL", tipo: "b1", forma: "gotas", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Clonazepam 2,5mg/mL -------------- frasco.\nTomar ___ gotas via oral conforme orientação.\n\n⚠️ NOTIFICAÇÃO DE RECEITA AZUL OBRIGATÓRIA" },
+        { nome: "Diazepam 10mg comp.", tipo: "b1", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Diazepam 10mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral se necessário.\n\n⚠️ NOTIFICAÇÃO DE RECEITA AZUL OBRIGATÓRIA" },
+        { nome: "Diazepam 5mg comp.", tipo: "b1", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Diazepam 5mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral se necessário.\n\n⚠️ NOTIFICAÇÃO DE RECEITA AZUL OBRIGATÓRIA" },
+        { nome: "Amitriptilina 25mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Amitriptilina 25mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral à noite." },
+        { nome: "Bipirideno 2mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Bipirideno 2mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Bupropiona 150mg comp. lib. prolongada", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Bupropiona 150mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral pela manhã." },
+        { nome: "Carbamazepina 200mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Carbamazepina 200mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Clomipramina 25mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Clomipramina 25mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Clorpromazina 100mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Clorpromazina 100mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Clorpromazina 25mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Clorpromazina 25mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Fenitoína 100mg comp.", tipo: "especial", forma: "comprimido", freq: 2, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Fenitoína 100mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral a cada 12 horas." },
+        { nome: "Fenobarbital 100mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Fenobarbital 100mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral à noite." },
+        { nome: "Fluoxetina 20mg cápsula", tipo: "especial", forma: "capsula", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Fluoxetina 20mg -------------- {quantidade} cápsulas.\nTomar 01 cápsula via oral pela manhã." },
+        { nome: "Haloperidol 5mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Haloperidol 5mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Haloperidol 2mg/mL sol. oral 20mL", tipo: "especial", forma: "gotas", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Haloperidol 2mg/mL -------------- frasco.\nTomar ___ gotas via oral conforme orientação." },
+        { nome: "Haloperidol decanoato 50mg/mL inj.", tipo: "especial", forma: "ampola", freq: null, dur: null, substancias: 1, tipoUso: "Uso Intramuscular", poso: "{numero}) Haloperidol decanoato 50mg/mL -------------- ampola.\nAplicar via intramuscular profunda a cada 4 semanas." },
+        { nome: "Lítio carbonato 300mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Carbonato de lítio 300mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Nortriptilina 25mg cápsula", tipo: "especial", forma: "capsula", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Nortriptilina 25mg -------------- {quantidade} cápsulas.\nTomar 01 cápsula via oral à noite." },
+        { nome: "Sertralina 50mg comp.", tipo: "especial", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Sertralina 50mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral pela manhã." },
+        { nome: "Ácido Valpróico 250mg cápsula", tipo: "especial", forma: "capsula", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Ácido Valpróico 250mg -------------- {quantidade} cápsulas.\nTomar conforme orientação médica." },
+        { nome: "Ácido Valpróico 50mg/mL xarope 100mL", tipo: "especial", forma: "frasco", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Ácido Valpróico 50mg/mL -------------- frasco.\nTomar ___ mL via oral conforme orientação." },
+        { nome: "Aciclovir 200mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Aciclovir 200mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral conforme orientação." },
+        { nome: "Ácido Acetilsalicílico 100mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) AAS 100mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Ácido Fólico 5mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Ácido Fólico 5mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Alopurinol 100mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Alopurinol 100mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Anlodipino 5mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Anlodipino 5mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Atenolol 50mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Atenolol 50mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Captopril 25mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Captopril 25mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral conforme orientação." },
+        { nome: "Carvedilol 6,25mg comp.", tipo: "simples", forma: "comprimido", freq: 2, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Carvedilol 6,25mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 12 em 12 horas." },
+        { nome: "Carvedilol 12,5mg comp.", tipo: "simples", forma: "comprimido", freq: 2, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Carvedilol 12,5mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 12 em 12 horas." },
+        { nome: "Dexclorfeniramina 2mg comp.", tipo: "simples", forma: "comprimido", freq: 3, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Dexclorfeniramina 2mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 8 em 8 horas." },
+        { nome: "Dipirona 500mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Dipirona 500mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral se dor ou febre até de 6/6h." },
+        { nome: "Dipirona 500mg/mL sol. oral 20mL", tipo: "simples", forma: "gotas", freq: null, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Dipirona 500mg/mL -------------- frasco.\nTomar ___ gotas via oral se dor ou febre até de 6/6h." },
+        { nome: "Digoxina 0,25mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Digoxina 0,25mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Enalapril 10mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Enalapril 10mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Enalapril 20mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Enalapril 20mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Furosemida 40mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Furosemida 40mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral pela manhã." },
+        { nome: "Glibenclamida 5mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Glibenclamida 5mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral no café da manhã." },
+        { nome: "Hidroclorotiazida 25mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Hidroclorotiazida 25mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral pela manhã." },
+        { nome: "Ibuprofeno 300mg comp.", tipo: "simples", forma: "comprimido", freq: 3, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Ibuprofeno 300mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 8 em 8 horas." },
+        { nome: "Ibuprofeno 600mg comp.", tipo: "simples", forma: "comprimido", freq: 2, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Ibuprofeno 600mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 12 em 12 horas." },
+        { nome: "Ivermectina 6mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: 1, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Ivermectina 6mg -------------- {quantidade} comprimidos.\nTomar conforme peso corporal, dose única ou conforme orientação." },
+        { nome: "Levotiroxina 25mcg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Levotiroxina 25mcg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral em jejum ao dia." },
+        { nome: "Levotiroxina 50mcg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Levotiroxina 50mcg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral em jejum ao dia." },
+        { nome: "Levotiroxina 100mcg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Levotiroxina 100mcg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral em jejum ao dia." },
+        { nome: "Loratadina 10mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Loratadina 10mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Losartana 50mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Losartana Potássica 50mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral ao dia." },
+        { nome: "Metformina 850mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Metformina 850mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral após as refeições." },
+        { nome: "Metildopa 250mg comp.", tipo: "simples", forma: "comprimido", freq: 2, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Metildopa 250mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 12 em 12 horas." },
+        { nome: "Nifedipino 10mg comp.", tipo: "simples", forma: "comprimido", freq: 3, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Nifedipino 10mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 8 em 8 horas." },
+        { nome: "Omeprazol 20mg cápsula", tipo: "simples", forma: "capsula", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Omeprazol 20mg -------------- {quantidade} cápsulas.\nTomar 01 cápsula via oral em jejum ao dia." },
+        { nome: "Paracetamol 500mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Paracetamol 500mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral se dor ou febre até de 6/6h." },
+        { nome: "Prednisona 5mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Prednisona 5mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Prednisona 20mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Prednisona 20mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica." },
+        { nome: "Propranolol 40mg comp.", tipo: "simples", forma: "comprimido", freq: 3, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Propranolol 40mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral de 8 em 8 horas." },
+        { nome: "Sinvastatina 20mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Sinvastatina 20mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral à noite." },
+        { nome: "Sulfato Ferroso 40mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Sulfato Ferroso 40mg -------------- {quantidade} comprimidos.\nTomar 01 comprimido via oral, 30 minutos antes da refeição, com suco cítrico (ex: laranja)." },
+        { nome: "Varfarina Sódica 5mg comp.", tipo: "simples", forma: "comprimido", freq: 1, dur: null, substancias: 1, tipoUso: "Uso Interno", poso: "{numero}) Varfarina 5mg -------------- {quantidade} comprimidos.\nTomar conforme orientação médica e INR." }
+    ];
+
+    meusMedicamentos.sort((a, b) => a.nome.localeCompare(b.nome));
+
+    const combo = document.getElementById('combo-medicamentos');
+    const painelAjuste = document.getElementById('painel-ajuste');
+    const botaoGenerico = document.getElementById('botao-inserir-generico');
+    const checkContinuo = document.getElementById('check-continuo');
+    const paginasContainer = document.getElementById('paginas-container');
+    
+    let modoAtual = 'simples', usoContinuo = false;
+    let listaItensPrescricao = []; 
+
+    function popularCombo() {
+        combo.innerHTML = '<option value="">-- Selecione para inserir --</option>';
+        meusMedicamentos.forEach((med, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.textContent = med.nome;
+            combo.appendChild(opt);
+        });
+    }
+    popularCombo();
+
+    function resetarReceita() {
+        listaItensPrescricao = [];
+        renderizarPaginas();
+    }
+
+    function isFormaContavel(f) { return ['comprimido','capsula','drágea','comprimido mastigavel'].includes(f); }
+    function isFormaGotas(f) { return f === 'gotas'; }
+    function isFormaTopica(f) { return ['creme','pomada','bisnaga'].includes(f); }
+    function isFormaLiquida(f) { return ['frasco','liquido','xarope','suspensao'].includes(f); }
+
+    function onMedicamentoChange() {
+        const idx = combo.value;
+        if (idx === '') { painelAjuste.style.display = 'none'; botaoGenerico.style.display = 'block'; return; }
+        montarPainelAjuste(meusMedicamentos[idx]);
+    }
+
+    function montarPainelAjuste(med) {
+        painelAjuste.innerHTML = '';
+        painelAjuste.style.display = 'flex';
+        botaoGenerico.style.display = 'none';
+
+        if (isFormaContavel(med.forma)) {
+            painelAjuste.innerHTML = `
+                <label>Comp./dose: <input type="number" id="comp-dose" value="1" min="1" step="1"></label>
+                <label>Vezes/dia: <input type="number" id="vezes-dia" value="${med.freq||1}" min="1" step="1"></label>
+                <label>Duração (dias): <input type="number" id="duracao-dias" value="${usoContinuo?'':(med.dur||'')}" min="1" step="1" placeholder="${usoContinuo?((med.tipo==='especial'||med.tipo==='b1')?'60':(med.tipo==='antibiotico'?'90':'180')):'Automático'}"></label>
+            `;
+        } else if (isFormaGotas(med.forma)) {
+            painelAjuste.innerHTML = `
+                <label>Gotas/dose: <input type="number" id="gotas-dose" value="1" min="1" step="1"></label>
+                <label>Vezes/dia: <input type="number" id="vezes-dia" value="${med.freq||1}" min="1" step="1"></label>
+                <label>Duração (dias): <input type="number" id="duracao-dias" value="${usoContinuo?'':(med.dur||'')}" min="1" step="1" placeholder="${usoContinuo?((med.tipo==='especial'||med.tipo==='b1')?'60':(med.tipo==='antibiotico'?'90':'180')):'Automático'}"></label>
+            `;
+        } else if (isFormaTopica(med.forma)) {
+            painelAjuste.innerHTML = `
+                <label>Aplicações/dia: <input type="number" id="aplicacoes-dia" value="1" min="1" step="1"></label>
+                <label>Duração (dias): <input type="number" id="duracao-dias" value="${usoContinuo?'':(med.dur||'')}" min="1" step="1" placeholder="${usoContinuo?'180':'Automático'}"></label>
+            `;
+        } else if (isFormaLiquida(med.forma)) {
+            painelAjuste.innerHTML = `
+                <label>mL/dose: <input type="number" id="ml-dose" value="5" min="0.1" step="0.1"></label>
+                <label>Vezes/dia: <input type="number" id="vezes-dia" value="${med.freq||1}" min="1" step="1"></label>
+                <label>Duração (dias): <input type="number" id="duracao-dias" value="${usoContinuo?'':(med.dur||'')}" min="1" step="1" placeholder="${usoContinuo?((med.tipo==='especial'||med.tipo==='b1')?'60':(med.tipo==='antibiotico'?'90':'180')):'Automático'}"></label>
+            `;
+        } else {
+            painelAjuste.innerHTML = '<span>Este medicamento não requer ajustes de dose.</span>';
+        }
+        painelAjuste.innerHTML += `<button onclick="inserirMedicamento()" style="background:#27ae60; padding:6px 16px;">✅ Inserir</button>`;
+    }
+
+    function calcularQuantidade(med) {
+        let duracaoCampo = document.getElementById('duracao-dias')?.value;
+        let dur = parseInt(duracaoCampo);
+        if (isNaN(dur)) {
+            if (usoContinuo) {
+                if (med.tipo === 'especial' || med.tipo === 'b1') dur = 60;
+                else if (med.tipo === 'antibiotico') dur = 90;
+                else dur = 180;
+            } else if (med.dur) { dur = med.dur; } else return null;
+        }
+
+        const vezesDia = parseInt(document.getElementById('vezes-dia')?.value) || 1;
+
+        if (isFormaContavel(med.forma)) {
+            const compDose = parseInt(document.getElementById('comp-dose')?.value) || 1;
+            return compDose * vezesDia * dur;
+        } 
+        else if (isFormaGotas(med.forma)) {
+            const gotasDose = parseInt(document.getElementById('gotas-dose')?.value) || 1;
+            const totalGotas = gotasDose * vezesDia * dur;
+            let volumeFrasco = 20; 
+            let match = med.nome.match(/(\d+)mL/i);
+            if (match) volumeFrasco = parseInt(match[1]);
+            
+            let gotasPorMl = med.nome.toLowerCase().includes('clonazepam') ? 26 : 20;
+            let gotasPorFrasco = volumeFrasco * gotasPorMl;
+            return Math.ceil(totalGotas / gotasPorFrasco);
+        }
+        else if (isFormaLiquida(med.forma)) {
+            const mlDose = parseFloat(document.getElementById('ml-dose')?.value) || 5;
+            const totalMl = mlDose * vezesDia * dur;
+            let volumeFrasco = 100;
+            let match = med.nome.match(/(\d+)mL/i);
+            if (match) volumeFrasco = parseInt(match[1]);
+            return Math.ceil(totalMl / volumeFrasco);
+        }
+        return null;
+    }
+
+    function inserirMedicamento() {
+        const idx = combo.value;
+        if (idx === '') return;
+        const med = meusMedicamentos[idx];
+        const nomeAmigavel = nomeTipo(med.tipo);
+        
+        if (modoAtual === 'antibiotico' && med.tipo !== 'antibiotico' && med.tipo !== 'simples') {
+            alert(`Este medicamento é de uso ${nomeAmigavel}. Não pode ser adicionado a uma receita de Antimicrobianos.`);
+            combo.value = ''; onMedicamentoChange(); return;
+        }
+        if (modoAtual === 'especial' && med.tipo !== 'especial' && med.tipo !== 'b1' && med.tipo !== 'simples') {
+            alert(`Este medicamento é de uso ${nomeAmigavel}. Não pode ser adicionado a uma receita de Controle Especial.`);
+            combo.value = ''; onMedicamentoChange(); return;
+        }
+        if (modoAtual === 'simples' && med.tipo !== 'simples') {
+            alert(`Este medicamento é de uso ${nomeAmigavel}. Altere para o modo correspondente.`);
+            combo.value = ''; onMedicamentoChange(); return;
+        }
+        if (modoAtual === 'c5' && med.tipo !== 'c5') {
+            alert(`Este medicamento é de uso ${nomeAmigavel}. Não pode ser adicionado a uma receita C5.`);
+            combo.value = ''; onMedicamentoChange(); return;
+        }
+
+        let quantidade = calcularQuantidade(med);
+        let numItem = listaItensPrescricao.length + 1;
+        let textoPoso = med.poso.replace('{numero}', numItem);
+        
+        let compDose = document.getElementById('comp-dose')?.value;
+        if (compDose) {
+            let dose = parseInt(compDose);
+            let doseStr = dose.toString().padStart(2, '0');
+            textoPoso = textoPoso.replace(/01 (comprimido|cápsula|drágea)/g, function(match, tipo) {
+                return dose > 1 ? `${doseStr} ${tipo}s` : `01 ${tipo}`;
+            });
+        }
+
+        let mlDose = document.getElementById('ml-dose')?.value;
+        if (mlDose) {
+            textoPoso = textoPoso.replace('___ mL', `${mlDose} mL`);
+        }
+
+        let gotasDose = document.getElementById('gotas-dose')?.value;
+        if (gotasDose) {
+            let gDose = parseInt(gotasDose);
+            let gStr = gDose.toString().padStart(2, '0');
+            textoPoso = textoPoso.replace('___ gotas', `${gStr} gotas`);
+        }
+
+        let freqDose = document.getElementById('vezes-dia')?.value;
+        if (freqDose && med.freq && freqDose != med.freq) {
+            let freq = parseInt(freqDose);
+            if (freq === 1) {
+                textoPoso = textoPoso.replace(/de \d+ em \d+ horas/g, '1x ao dia');
+            } else if (freq > 1) {
+                let horas = Math.floor(24 / freq);
+                textoPoso = textoPoso.replace(/de \d+ em \d+ horas/g, `de ${horas} em ${horas} horas`);
+                textoPoso = textoPoso.replace('1x ao dia', `de ${horas} em ${horas} horas`);
+                textoPoso = textoPoso.replace(' ao dia', ` de ${horas} em ${horas} horas`);
+            }
+        }
+        
+        if (quantidade !== null && quantidade !== undefined) {
+            textoPoso = textoPoso.replace('{quantidade}', quantidade);
+            if (isFormaGotas(med.forma) || isFormaLiquida(med.forma)) {
+                let frascoStr = quantidade > 1 ? `${quantidade.toString().padStart(2, '0')} frascos` : `01 frasco`;
+                textoPoso = textoPoso.replace('-------------- frasco', `-------------- ${frascoStr}`);
+            }
+        } else {
+            textoPoso = textoPoso.replace('{quantidade}', '___');
+        }
+        
+        let duracaoTexto = '';
+        const duracaoCampo = document.getElementById('duracao-dias')?.value;
+        if (duracaoCampo) duracaoTexto = duracaoCampo;
+        else if (usoContinuo) {
+            if (med.tipo === 'especial' || med.tipo === 'b1') duracaoTexto = 60;
+            else if (med.tipo === 'antibiotico') duracaoTexto = 90;
+            else duracaoTexto = 180;
+        } else if (med.dur) duracaoTexto = med.dur;
+        
+        textoPoso = duracaoTexto ? textoPoso.replace('{duracao}', duracaoTexto) : textoPoso.replace(/por {duracao} dias\.?/g, '').replace(/{duracao}/g, '');
+
+        listaItensPrescricao.push({
+            texto: textoPoso,
+            tipoUso: med.tipoUso || "Uso Interno"
+        });
+
+        combo.value = ''; 
+        onMedicamentoChange(); 
+        renderizarPaginas();
+    }
+
+    function excluirMedicamento() {
+        const idx = combo.value;
+        if (idx === '') { alert('Selecione um medicamento para excluir.'); return; }
+        const med = meusMedicamentos[idx];
+        if (confirm(`Tem certeza que deseja excluir "${med.nome}" da lista de favoritos?`)) {
+            meusMedicamentos.splice(idx, 1);
+            meusMedicamentos.sort((a, b) => a.nome.localeCompare(b.nome));
+            popularCombo();
+            painelAjuste.style.display = 'none';
+            botaoGenerico.style.display = 'block';
+        }
+    }
+
+    function adicionarNovoMedicamento() {
+        const nome = document.getElementById('novo-nome').value.trim();
+        const tipo = document.getElementById('novo-tipo').value;
+        const forma = document.getElementById('novo-forma').value;
+        const freqSelect = document.getElementById('novo-freq').value;
+        const freq = freqSelect === 'doseunica' ? 1 : parseInt(freqSelect);
+        const dur = document.getElementById('novo-dur').value ? parseInt(document.getElementById('novo-dur').value) : null;
+        const subst = parseInt(document.getElementById('novo-subst').value) || 1;
+        const orientacoes = document.getElementById('novo-orientacoes').value.trim();
+        if (!nome) { alert('Informe o nome do medicamento.'); return; }
+
+        let tipoUso = "Uso Interno";
+        if (isFormaTopica(forma)) tipoUso = "Uso Tópico";
+        else if (forma.includes('oftalmica') || forma.includes('colirio')) tipoUso = "Uso Oftálmico";
+
+        let posoBase = '';
+        const freqTexto = freqSelect === 'doseunica' ? 'em dose única' : `${freq} vez(es) ao dia`;
+        if (isFormaContavel(forma)) {
+            posoBase = `{numero}) ${nome} -------------- {quantidade} ${forma}s.\nTomar 01 ${forma} via oral ${freqTexto}. ${orientacoes ? '\nOrientações: ' + orientacoes : ''}`;
+        } else if (isFormaGotas(forma)) {
+            posoBase = `{numero}) ${nome} -------------- frasco.\nTomar ___ gotas via oral, ${freqTexto}. ${orientacoes ? '\nOrientações: ' + orientacoes : ''}`;
+        } else if (isFormaTopica(forma)) {
+            posoBase = `{numero}) ${nome} -------------- ${forma}.\nAplicar na área afetada ${freqTexto}. ${orientacoes ? '\nOrientações: ' + orientacoes : ''}`;
+        } else if (isFormaLiquida(forma)) {
+            posoBase = `{numero}) ${nome} -------------- frasco.\nTomar ___ mL via oral, ${freqTexto}. ${orientacoes ? '\nOrientações: ' + orientacoes : ''}`;
+        } else if (forma === 'envelope') {
+            posoBase = `{numero}) ${nome} -------------- envelope.\nTomar o conteúdo do envelope via oral, ${freqTexto}. ${orientacoes ? '\nOrientações: ' + orientacoes : ''}`;
+        } else {
+            posoBase = `{numero}) ${nome} -------------- ___ .\nAdministrar conforme orientação médica. ${orientacoes ? '\nOrientações: ' + orientacoes : ''}`;
+        }
+
+        meusMedicamentos.push({ nome, tipo, forma, freq, dur, substancias: subst, tipoUso, poso: posoBase });
+        meusMedicamentos.sort((a, b) => a.nome.localeCompare(b.nome));
+        popularCombo();
+        alert(`Medicamento "${nome}" adicionado aos favoritos!`);
+        document.getElementById('novo-nome').value = '';
+        document.getElementById('novo-orientacoes').value = '';
+    }
+
+    function nomeTipo(t) { return { antibiotico:'Antimicrobiano', especial:'Controle Especial (C1)', b1:'Lista B1 (Psicotrópico)', c5:'C5/Anabolizantes', simples:'Simples' }[t]||'Desconhecido'; }
+
+    function gerarTextoFormatadoParaPagina(itensDaPagina, indiceGlobalInicio) {
+        let textoFinal = "";
+        let ultimoTipoUsoImpresso = "";
+        
+        itensDaPagina.forEach((item, index) => {
+            let globalIdx = indiceGlobalInicio + index + 1;
+            let textoItemCorrigido = item.texto.replace(/^\d+\)/, globalIdx + ")");
+            
+            let imprimirCabecalho = false;
+            if (index === 0) {
+                if (item.tipoUso !== ultimoTipoUsoImpresso) imprimirCabecalho = true;
+            } else {
+                if (item.tipoUso !== itensDaPagina[index - 1].tipoUso) imprimirCabecalho = true;
+            }
+
+            if (imprimirCabecalho) {
+                textoFinal += (textoFinal ? "\n\n" : "") + item.tipoUso + ":\n" + textoItemCorrigido;
+                ultimoTipoUsoImpresso = item.tipoUso;
+            } else {
+                textoFinal += (textoFinal ? "\n\n" : "") + textoItemCorrigido;
+            }
+        });
+        return textoFinal;
+    }
+
+    function criarEstruturaPaginaHtml(numPagina, totalPaginas, itensDaPagina, indiceGlobalInicio, viaAtual) {
+        let textoVia = 'VIA ÚNICA';
+        if (modoAtual !== 'simples') {
+            if (modoAtual === 'antibiotico') {
+                textoVia = viaAtual === 1 ? '1ª VIA – PACIENTE' : '2ª VIA – RETENÇÃO DA FARMÁCIA';
+            } else {
+                textoVia = viaAtual === 1 ? '1ª VIA – RETENÇÃO DA FARMÁCIA' : '2ª VIA – PACIENTE';
+            }
+        }
+        
+        let textoFormatado = gerarTextoFormatadoParaPagina(itensDaPagina, indiceGlobalInicio);
+        const idSufixo = `p${numPagina}-v${viaAtual}`;
+
+        return `
+        <div class="page ativa-pagina" id="pagina-${idSufixo}">
+            <div class="via-indicador">${textoVia} ${totalPaginas > 1 ? '(Folha '+numPagina+'/'+totalPaginas+')' : ''}</div>
+            
+            <div class="conteudo-superior">
+                <div class="header">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Bras%C3%A3o_de_Santa_Isabel.jpg" alt="Brasão de Santa Isabel">
+                    <h2 contenteditable="true">UBS II DR FRANCISCO PEDREIRA RIBEIRO</h2>
+                    <p><strong>CNES:</strong> <span contenteditable="true">4049535</span></p>
+                    <p contenteditable="true">AVENIDA BRASIL, 1135, CRUZEIRO, SANTA ISABEL - SP - CEP: 07500-000 | Tel: (11) 4656-4824</p>
+                </div>
+
+                <div class="tipo-titulo" id="titulo-receita-${idSufixo}">${tituloModoAtual()}</div>
+                <div id="banner-continuo-${idSufixo}" style="display:${usoContinuo?'block':'none'}; text-align:center; font-weight:bold; border:2px solid #000; margin: 3px 0; padding: 2px; font-size:10.5px;">USO CONTÍNUO</div>
+
+                <div id="paciente-padrao-${idSufixo}" style="display:${modoAtual==='antibiotico'?'none':'block'};">
+                    <div class="campo-setor">DADOS DO PACIENTE</div>
+                    <div class="dados-paciente" style="grid-template-columns: 2fr 1fr;">
+                        <div>NOME: <span class="sem-linha" contenteditable="true"></span></div>
+                        <div>CPF: <span class="sem-linha" contenteditable="true"></span></div>
+                        <div style="grid-column: span 2;">ENDEREÇO: <span class="sem-linha" contenteditable="true"></span></div>
+                    </div>
+                </div>
+
+                <div id="paciente-antimicrobiano-${idSufixo}" style="display:${modoAtual==='antibiotico'?'block':'none'};">
+                    <div class="campo-setor">DADOS DO PACIENTE</div>
+                    <div class="dados-paciente" style="grid-template-columns: 1fr 1fr;">
+                        <div>NOME: <span class="sem-linha" contenteditable="true"></span></div>
+                        <div>DATA NASC.: <span class="sem-linha" contenteditable="true"></span></div>
+                        <div>TELEFONE: <span class="sem-linha" contenteditable="true"></span></div>
+                        <div>CPF: <span class="sem-linha" contenteditable="true"></span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="corpo-prescricao-container">
+                <textarea class="corpo-prescricao" readonly placeholder="Selecione um favorito...">${textoFormatado}</textarea>
+            </div>
+
+            <div class="bloco-inferior-pagina">
+                <div class="assinatura-espaco" style="display:${modoAtual==='c5'?'none':'block'};">
+                    <div class="linha-assinatura">
+                        <span contenteditable="true">CARIMBO E ASSINATURA DO PROFISSIONAL</span>
+                    </div>
+                </div>
+                <div class="assinatura-espaco" style="display:${modoAtual==='c5'?'block':'none'};">
+                    <div class="linha-assinatura">
+                        <span contenteditable="true">CARIMBO E ASSINATURA DO PROFISSIONAL</span><br>
+                        CPF: <span class="linha" contenteditable="true">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                    </div>
+                </div>
+
+                <div style="display:${modoAtual==='simples'?'none':'flex'};" class="row-comprador-fornecedor">
+                    <div class="box-comprador" style="display:${modoAtual==='c5'||modoAtual==='especial'||modoAtual==='antibiotico'?'flex':'none'};">
+                        <div class="campo-setor" style="margin-top:0; padding:2px; font-size:8.5px;">IDENTIFICAÇÃO DO COMPRADOR</div>
+                        <div class="dados-comprador" style="grid-template-columns: 2fr 1fr; padding:3px; font-size:10.5px;">
+                            <div>NOME: <span class="linha" contenteditable="true">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+                            <div>CPF: <span class="linha" contenteditable="true">&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+                            <div style="grid-column: span 2;">ENDEREÇO: <span class="linha" contenteditable="true">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+                        </div>
+                    </div>
+                    <div class="box-fornecedor" style="display:${modoAtual==='simples'?'none':'flex'};">
+                        <strong style="font-size:9.5px;">FORNECEDOR</strong>
+                        <div class="espaco-rubrica"></div>
+                        <small style="font-size:8.5px;">Carimbo e Rubrica</small>
+                    </div>
+                </div>
+
+                <div style="display:${modoAtual==='antibiotico'?'block':'none'}; font-weight:bold; border:1px solid #000; padding:2px; margin-top:3px; width: fit-content; margin-left:auto; margin-right:auto; font-size:9.5px;">VALIDADE: 10 DIAS</div>
+                <div style="display:${modoAtual==='c5'?'block':'none'}; grid-column: span 2; font-size:10.5px; margin-top:2px;"><strong>CID-10:</strong> <span class="linha" contenteditable="true">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+            </div>
+        </div>
+        `;
+    }
+
+    function tituloModoAtual() {
+        return { simples:'Receituário Simples', especial:'Receituário de Controle Especial', c5:'Receituário de Controle Especial - Lista C5', antibiotico:'Receituário de Antimicrobianos' }[modoAtual] + ' em ' + new Date().toLocaleDateString('pt-BR');
+    }
+
+    function renderizarPaginas() {
+        paginasContainer.innerHTML = "";
+        let numVias = (modoAtual === 'simples') ? 1 : 2;
+
+        if (listaItensPrescricao.length === 0) {
+            for (let v = 1; v <= numVias; v++) {
+                paginasContainer.innerHTML += criarEstruturaPaginaHtml(1, 1, [], 0, v);
+            }
+            return;
+        }
+
+        const ITENS_POR_PAGINA = 5;
+        let blocosPaginas = [];
+        for (let i = 0; i < listaItensPrescricao.length; i += ITENS_POR_PAGINA) {
+            blocosPaginas.push(listaItensPrescricao.slice(i, i + ITENS_POR_PAGINA));
+        }
+
+        let totalPags = blocosPaginas.length;
+        for (let v = 1; v <= numVias; v++) {
+            let indiceGlobalContador = 0;
+            for (let p = 0; p < totalPags; p++) {
+                paginasContainer.innerHTML += criarEstruturaPaginaHtml(p + 1, totalPags, blocosPaginas[p], indiceGlobalContador, v);
+                indiceGlobalContador += blocosPaginas[p].length;
+            }
+        }
+    }
+
+    function setMode(type, btn) {
+        document.querySelectorAll('.control-group button').forEach(b=>b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        modoAtual = type; 
+        resetarReceita();
+    }
+
+    function toggleContinuo() {
+        usoContinuo = checkContinuo.checked;
+        const idx = combo.value;
+        if (idx !== '') montarPainelAjuste(meusMedicamentos[idx]);
+        renderizarPaginas();
+    }
+
+    setMode('simples');
+</script>
+</body>
+</html>
